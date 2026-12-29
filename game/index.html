@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glacier Clash — Curling</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1100px 520px at 18% -10%,#2b5f8a 0%,transparent 60%),
+      radial-gradient(900px 500px at 105% 110%,#173a5e 0%,transparent 55%),
+      linear-gradient(160deg,#081426 0%,#0b2138 55%,#071222 100%);
+    color:#eaf4ff;min-height:100vh;padding:14px 18px 16px;
+  }
+  header{display:flex;align-items:center;gap:16px;max-width:1560px;margin:0 auto 10px}
+  .logo{width:46px;height:46px;border-radius:50%;flex:0 0 auto;position:relative;
+    background:radial-gradient(circle at 35% 30%,#ffffff 0 18%,#dbe9f5 19% 34%,#c8102e 35% 52%,#f4f9ff 53% 70%,#1d5fae 71% 100%);
+    box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 -6px 12px rgba(0,0,0,.25)}
+  h1{margin:0;font-size:34px;letter-spacing:3px;font-weight:900;
+    background:linear-gradient(90deg,#ffffff,#a9d6ff 55%,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tagline{color:#9fc3e4;font-size:14px;letter-spacing:1.6px;text-transform:uppercase;margin-top:2px}
+  .head-right{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;
+    padding:8px 16px;font-weight:700;letter-spacing:1px;font-size:14px;white-space:nowrap}
+  .pill b{color:#ffd166}
+  main{display:flex;gap:16px;max-width:1560px;margin:0 auto;align-items:flex-start}
+  #stage{position:relative;flex:1 1 auto;min-width:0;border-radius:20px;overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.14)}
+  canvas{display:block;width:100%;height:auto;background:#cfe6f4;cursor:crosshair}
+  #banner{position:absolute;top:14px;left:16px;background:rgba(6,24,43,.78);border:1px solid rgba(255,255,255,.22);
+    border-radius:14px;padding:10px 16px;backdrop-filter:blur(4px);pointer-events:none;max-width:70%}
+  #banner .turn{font-size:21px;font-weight:900;letter-spacing:.6px}
+  #banner .sub{font-size:13.5px;color:#bcd9f2;margin-top:2px}
+  #powerWrap{position:absolute;left:16px;bottom:14px;width:340px;background:rgba(6,24,43,.78);
+    border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:10px 14px 12px;pointer-events:none}
+  #powerWrap .lbl{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;letter-spacing:1.4px;color:#bcd9f2}
+  #powerBarBg{height:16px;border-radius:9px;background:rgba(255,255,255,.14);margin-top:6px;overflow:hidden;
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.4)}
+  #powerBar{height:100%;width:0%;border-radius:9px;
+    background:linear-gradient(90deg,#35d07f,#ffd166 55%,#ff7b39 80%,#e5383b);transition:width .03s linear}
+  #spinLbl{margin-top:7px;font-size:13px;color:#eaf4ff;font-weight:700}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,rgba(5,18,34,.24),rgba(5,18,34,.44));z-index:5}
+  .hidden{display:none!important}
+  .card{background:linear-gradient(165deg,rgba(13,42,70,.96),rgba(8,26,46,.96));border:1px solid rgba(255,255,255,.25);
+    border-radius:22px;padding:28px 36px;text-align:center;box-shadow:0 30px 70px rgba(0,0,0,.6);max-width:620px;width:92%}
+  .card h2{margin:0 0 6px;font-size:40px;letter-spacing:2px;font-weight:900}
+  .card p{margin:6px 0 16px;color:#bcd9f2;font-size:16px;line-height:1.45}
+  .btnRow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  button{font:inherit;font-weight:800;letter-spacing:.4px;border:0;border-radius:13px;cursor:pointer;
+    padding:13px 24px;font-size:16.5px;color:#0b2138;background:linear-gradient(180deg,#ffe29a,#ffc94d);
+    box-shadow:0 8px 20px rgba(0,0,0,.35),inset 0 1px 0 #fff8;transition:transform .08s,filter .08s}
+  button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  button.alt{background:linear-gradient(180deg,#bfe1ff,#7db9ec);color:#08263f}
+  button.ghost{background:rgba(255,255,255,.1);color:#eaf4ff;border:1px solid rgba(255,255,255,.3);box-shadow:none}
+  button.sel{outline:3px solid #ffd166;outline-offset:2px}
+  .seg{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px 0 4px;color:#bcd9f2;font-weight:700}
+  .seg button{padding:8px 16px;font-size:15px}
+  aside{flex:0 0 318px;background:linear-gradient(170deg,rgba(255,255,255,.09),rgba(255,255,255,.04));
+    border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:18px 18px 14px;
+    box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  aside h3{margin:0 0 12px;font-size:15px;letter-spacing:2.4px;color:#9fc3e4;text-transform:uppercase}
+  .team{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;margin-bottom:10px;
+    background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.1)}
+  .team.active{border-color:#ffd166;box-shadow:0 0 0 1px #ffd166,0 8px 24px rgba(0,0,0,.35)}
+  .dot{width:34px;height:34px;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 -5px 9px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.4)}
+  .dot.red{background:radial-gradient(circle at 35% 30%,#ff8fa3,#e5383b 55%,#8f1220)}
+  .dot.blue{background:radial-gradient(circle at 35% 30%,#9fd0ff,#2470c9 55%,#123f74)}
+  .team .name{font-weight:900;font-size:17.5px;line-height:1.15}
+  .team .meta{font-size:12.5px;color:#bcd9f2;margin-top:2px;min-height:16px}
+  .team .score{margin-left:auto;font-size:42px;font-weight:900;line-height:1}
+  .hammer{color:#ffd166;font-weight:900}
+  .stonesRow{display:flex;gap:4px;margin-top:5px}
+  .mini{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25)}
+  .mini.red.on{background:#e5383b}.mini.blue.on{background:#2470c9}
+  table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:14.5px}
+  th,td{padding:6px 4px;text-align:center;border-bottom:1px solid rgba(255,255,255,.1)}
+  th{color:#9fc3e4;font-size:12px;letter-spacing:1.4px;text-transform:uppercase}
+  td.teamCell{text-align:left;font-weight:800}
+  .controls{font-size:13.8px;line-height:1.65;color:#cfe6fa;background:rgba(0,0,0,.22);
+    border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+  .controls b{color:#ffd166}
+  .sideBtns{display:flex;gap:9px;flex-wrap:wrap}
+  .sideBtns button{flex:1;padding:11px 8px;font-size:14.5px;white-space:nowrap}
+  #testResults{position:absolute;left:16px;top:96px;z-index:9;background:rgba(4,20,12,.92);color:#b7ffc9;
+    border:1px solid #35d07f;border-radius:14px;padding:14px 18px;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;
+    white-space:pre-wrap;max-width:640px}
+  @media (max-width:980px){main{flex-direction:column}aside{flex:1 1 auto;width:100%}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"></div>
+  <div>
+    <h1>GLACIER CLASH</h1>
+    <div class="tagline">Championship Curling</div>
+  </div>
+  <div class="head-right">
+    <div class="pill" id="endPill">END <b>1 / 4</b></div>
+    <div class="pill" id="hammerPill">HAMMER <b>AZURE</b></div>
+  </div>
+</header>
+
+<main>
+  <section id="stage">
+    <canvas id="game" width="1240" height="780"></canvas>
+
+    <div id="banner">
+      <div class="turn" id="bannerTurn">Welcome to the ice</div>
+      <div class="sub" id="bannerSub">Choose a mode to start the match.</div>
+    </div>
+
+    <div id="powerWrap">
+      <div class="lbl"><span>DELIVERY POWER</span><span id="powerNum">0%</span></div>
+      <div id="powerBarBg"><div id="powerBar"></div></div>
+      <div id="spinLbl">Turn: straight &nbsp;·&nbsp; hold mouse / SPACE to charge, release to deliver</div>
+    </div>
+
+    <div id="menu" class="overlay">
+      <div class="card">
+        <h2>GLACIER CLASH</h2>
+        <p>Out-draw, out-guard and out-hit your rival on championship ice.<br>
+           Sweep hard, curl around guards, and steal the hammer.</p>
+        <div class="btnRow">
+          <button id="btnAI">▶ &nbsp;Play vs AI</button>
+          <button id="btn2P" class="alt">👥 &nbsp;2 Players</button>
+        </div>
+        <div class="seg">Ends:
+          <button class="ghost endsBtn" data-ends="2">2</button>
+          <button class="ghost endsBtn sel" data-ends="4">4</button>
+          <button class="ghost endsBtn" data-ends="6">6</button>
+          <button class="ghost endsBtn" data-ends="8">8</button>
+        </div>
+        <p style="font-size:13.5px;margin-bottom:0">You are the <b style="color:#ff8fa3">Crimson Comets</b>. Azure Aces hold the hammer first.</p>
+      </div>
+    </div>
+
+    <div id="scoreCard" class="overlay hidden">
+      <div class="card">
+        <h2 id="scoreTitle">End complete</h2>
+        <p id="scoreText"></p>
+        <div class="btnRow"><button id="btnNext">Next end →</button></div>
+      </div>
+    </div>
+
+    <div id="testResults" class="hidden"></div>
+  </section>
+
+  <aside>
+    <h3>Scoreboard</h3>
+    <div class="team" id="teamCard0">
+      <div class="dot red"></div>
+      <div>
+        <div class="name">Crimson Comets</div>
+        <div class="meta" id="meta0"></div>
+        <div class="stonesRow" id="stones0"></div>
+      </div>
+      <div class="score" id="score0">0</div>
+    </div>
+    <div class="team" id="teamCard1">
+      <div class="dot blue"></div>
+      <div>
+        <div class="name">Azure Aces</div>
+        <div class="meta" id="meta1"></div>
+        <div class="stonesRow" id="stones1"></div>
+      </div>
+      <div class="score" id="score1">0</div>
+    </div>
+
+    <table id="scoreTable" aria-label="Score by end"></table>
+
+    <h3>How to play</h3>
+    <div class="controls">
+      ▸ <b>Move mouse</b> to aim · <b>hold &amp; release</b> to charge and deliver<br>
+      🧹 While sliding, <b>hold mouse / SPACE</b> near the stone to sweep — sweeping carries it farther and straightens the curl<br>
+      ▸ <b>↑ ↓</b> angle · <b>← →</b> turn (curl) · <b>+ −</b> power · <b>Enter</b> deliver<br>
+      🎯 Only the team closest to the button scores — one point per stone beating the rival's best.
+    </div>
+
+    <div class="sideBtns">
+      <button id="btnRestart" class="alt">↻ New match</button>
+      <button id="btnSound" class="ghost">🔊 Sound on</button>
+    </div>
+  </aside>
+</main>
+
+<script>
+"use strict";
+/* ============================================================
+   GLACIER CLASH — an original, fully offline curling game.
+   Single file: no network requests, no external assets.
+   ============================================================ */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+
+/* ---------- Sheet geometry (canvas-local coordinates) ---------- */
+const OX = 36, OY = 390;                 // origin offset; y=0 is centre line
+const SHEET = { x0: 0, x1: 1168, halfW: 334 };
+const LAUNCH = { x: 118, y: 0 };
+const HOUSE = { x: 982, y: 0, r: 160 };
+const HOG_X = 792, TEE_X = HOUSE.x, BACK_X = 1146;
+const STONE_R = 21;
+const FRICTION = 96;                     // px/s^2 ice deceleration
+const TEAMS = [
+  { name: 'Crimson Comets', short: 'CRIMSON', color: '#e5383b', dark: '#8f1220', light: '#ff8fa3', cls: 'red' },
+  { name: 'Azure Aces',     short: 'AZURE',   color: '#2470c9', dark: '#123f74', light: '#9fd0ff', cls: 'blue' }
+];
+
+/* ---------- State ---------- */
+const S = {
+  mode: 'ai', totalEnds: 4, end: 1, hammer: 1, throwIndex: 0,
+  phase: 'menu', stones: [], active: null, particles: [], brushTrail: [],
+  angle: 0, power: 52, spin: 0, charging: false, chargeDir: 1,
+  sweeping: false, brush: { x: 0, y: 0 }, mouse: { x: 700, y: 0, inside: false },
+  scores: [], totals: [0, 0], lastEndText: '', frozen: false, aiTimer: null,
+  sound: true, time: 0, message: ''
+};
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const currentTeam = () => (S.throwIndex % 2 === 0) ? (1 - S.hammer) : S.hammer;
+const isHumanTurn = () => S.mode === '2p' || currentTeam() === 0;
+const thrownBy = t => S.stones.filter(s => s.team === t && s.thrown).length +
+                       (S.phase !== 'aim' && S.active && S.active.team === t ? 0 : 0);
+
+/* Deterministic decoration so the ice looks the same every load */
+function seeded(n) { let x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const pebbles = Array.from({ length: 900 }, (_, i) => ({
+  x: seeded(i) * SHEET.x1, y: (seeded(i + 5000) * 2 - 1) * SHEET.halfW,
+  r: 0.8 + seeded(i + 9000) * 1.9, a: 0.05 + seeded(i + 3000) * 0.16
+}));
+const streaks = Array.from({ length: 46 }, (_, i) => ({
+  x: seeded(i + 700) * SHEET.x1, y: (seeded(i + 1700) * 2 - 1) * SHEET.halfW,
+  len: 90 + seeded(i + 2700) * 320, a: 0.04 + seeded(i + 3700) * 0.09
+}));
+
+/* ---------- Audio (synthesised, optional, never throws) ---------- */
+let audioCtx = null;
+function beep(freq, dur, gain, type) {
+  if (!S.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* sound is optional */ }
+}
+const sndRelease = () => beep(220, 0.18, 0.05, 'triangle');
+const sndHit = v => beep(1400 + Math.min(900, v * 2), 0.09, Math.min(0.16, 0.03 + v / 2200), 'square');
+const sndScore = () => { beep(660, 0.16, 0.07, 'triangle'); setTimeout(() => beep(880, 0.22, 0.07, 'triangle'), 130); };
+
+/* ---------- Match flow ---------- */
+function newMatch(mode, totalEnds) {
+  clearTimeout(S.aiTimer);
+  S.mode = mode; S.totalEnds = totalEnds; S.end = 1; S.hammer = 1;
+  S.scores = []; S.totals = [0, 0]; S.frozen = false;
+  startEnd();
+  $('menu').classList.add('hidden');
+  $('scoreCard').classList.add('hidden');
+}
+function startEnd() {
+  clearTimeout(S.aiTimer);
+  S.stones = []; S.active = null; S.particles = []; S.brushTrail = [];
+  S.throwIndex = 0; S.phase = 'aim'; S.angle = 0; S.power = 52; S.spin = 0;
+  S.sweeping = false; S.charging = false;
+  S.message = TEAMS[currentTeam()].name + ' to deliver — ' + TEAMS[S.hammer].short + ' hold the hammer.';
+  updateUI(); maybeAI();
+}
+function makeStone(team, x, y) {
+  return { team, x, y, vx: 0, vy: 0, rot: Math.random() * Math.PI * 2, spin: 0,
+           thrown: true, moving: false, dead: false, fade: 1, id: Math.random() };
+}
+function deliver(team, angleDeg, power, spin) {
+  const speed = 175 + (power / 100) * 465;               // 175 .. 640 px/s
+  const a = angleDeg * Math.PI / 180;
+  const st = makeStone(team, LAUNCH.x, LAUNCH.y);
+  st.vx = Math.cos(a) * speed; st.vy = Math.sin(a) * speed;
+  st.spin = spin; st.moving = true; st.rot = a;
+  S.stones.push(st); S.active = st; S.phase = 'sliding'; S.charging = false;
+  S.message = TEAMS[team].name + ' deliver… sweep to carry it!';
+  sndRelease(); updateUI();
+  return st;
+}
+function settleTurn() {
+  /* Hog-line & out-of-bounds removal */
+  for (const st of S.stones) {
+    if (st.dead) continue;
+    if (Math.abs(st.y) > SHEET.halfW - 4 || st.x > BACK_X + STONE_R || st.x < 10) st.dead = true;
+    else if (st === S.active && st.x < HOG_X && S.throwIndex < 16) st.dead = true; // never crossed hog line
+  }
+  S.stones = S.stones.filter(s => !s.dead);
+  S.active = null; S.sweeping = false;
+  S.throwIndex++;
+  if (S.throwIndex >= 16) { scoreEnd(); return; }
+  S.phase = 'aim'; S.angle = 0; S.power = 52; S.spin = 0;
+  S.message = TEAMS[currentTeam()].name + ' to deliver.';
+  updateUI(); maybeAI();
+}
+function computeScore(stones) {
+  const inHouse = stones.filter(s => !s.dead && dist(s, HOUSE) <= HOUSE.r + STONE_R);
+  if (!inHouse.length) return { team: -1, points: 0 };
+  const sorted = inHouse.slice().sort((a, b) => dist(a, HOUSE) - dist(b, HOUSE));
+  const winner = sorted[0].team;
+  const rivalBest = sorted.find(s => s.team !== winner);
+  const limit = rivalBest ? dist(rivalBest, HOUSE) : Infinity;
+  const points = sorted.filter(s => s.team === winner && dist(s, HOUSE) < limit).length;
+  return { team: winner, points };
+}
+function scoreEnd() {
+  const res = computeScore(S.stones);
+  const row = [0, 0];
+  if (res.team >= 0) { row[res.team] = res.points; S.totals[res.team] += res.points; }
+  S.scores.push(row);
+  /* Hammer: goes to the team that did not score; blank end keeps the hammer. */
+  const nextHammer = res.team >= 0 ? 1 - res.team : S.hammer;
+  if (S.end >= S.totalEnds) {
+    S.phase = 'matchover';
+    const w = S.totals[0] === S.totals[1] ? -1 : (S.totals[0] > S.totals[1] ? 0 : 1);
+    S.lastEndText = w < 0 ? 'A dead heat — honours shared on the ice!'
+      : TEAMS[w].name + ' win the match ' + S.totals[w] + '–' + S.totals[1 - w] + '!';
+    $('scoreTitle').textContent = w < 0 ? '🤝 Match drawn' : '🏆 ' + TEAMS[w].name + ' win!';
+    $('scoreText').textContent = S.lastEndText;
+    $('btnNext').textContent = '↻ Play again';
+  } else {
+    S.phase = 'scoring';
+    S.lastEndText = res.team < 0
+      ? 'Blank end — no score. ' + TEAMS[S.hammer].name + ' keep the hammer.'
+      : TEAMS[res.team].name + ' score ' + res.points + '. Hammer passes to ' + TEAMS[nextHammer].name + '.';
+    $('scoreTitle').textContent = 'End ' + S.end + ' complete';
+    $('scoreText').textContent = S.lastEndText +
+      '  Match score: Crimson ' + S.totals[0] + ' – ' + S.totals[1] + ' Azure.';
+    $('btnNext').textContent = 'Next end →';
+  }
+  S.hammer = nextHammer;
+  $('scoreCard').classList.remove('hidden');
+  sndScore(); updateUI();
+}
+$('btnNext').addEventListener('click', () => {
+  $('scoreCard').classList.add('hidden');
+  if (S.phase === 'matchover') { newMatch(S.mode, S.totalEnds); return; }
+  S.end++; startEnd();
+});
+
+/* ---------- AI opponent ---------- */
+function maybeAI() {
+  if (S.phase !== 'aim' || S.mode !== 'ai' || currentTeam() !== 1 || S.frozen) return;
+  S.message = 'Azure Aces are reading the ice…'; updateUI();
+  S.aiTimer = setTimeout(aiDeliver, 950);
+}
+function aiDeliver() {
+  if (S.phase !== 'aim') return;
+  const mine = S.stones.filter(s => s.team === 1);
+  const theirs = S.stones.filter(s => s.team === 0 && dist(s, HOUSE) <= HOUSE.r + STONE_R)
+                        .sort((a, b) => dist(a, HOUSE) - dist(b, HOUSE));
+  const myBest = mine.filter(s => dist(s, HOUSE) <= HOUSE.r + STONE_R)
+                     .sort((a, b) => dist(a, HOUSE) - dist(b, HOUSE))[0];
+  const err = () => (Math.random() + Math.random() - 1);
+  let tx, ty, extra = 0;
+  const roll = Math.random();
+  if (theirs.length && (!myBest || dist(theirs[0], HOUSE) < dist(myBest, HOUSE)) && roll < 0.72) {
+    tx = theirs[0].x; ty = theirs[0].y; extra = 95 + Math.random() * 55;      // takeout
+    S.message = 'Azure call the takeout!';
+  } else if (S.throwIndex < 5 && roll < 0.4) {
+    tx = HOG_X + 46 + Math.random() * 40; ty = (Math.random() * 2 - 1) * 62; // guard
+    S.message = 'Azure lay a guard.';
+  } else {
+    tx = HOUSE.x + err() * 46; ty = err() * 58;                             // draw to the house
+    S.message = 'Azure draw toward the button.';
+  }
+  const spin = Math.random() < 0.5 ? -1 : 1;
+  const aimY = ty - spin * 30 + err() * 17;                                  // allow for curl + error
+  const dx = tx - LAUNCH.x;
+  const angle = clamp(Math.atan2(aimY - LAUNCH.y, dx) * 180 / Math.PI, -11, 11);
+  const travel = Math.hypot(dx, ty - LAUNCH.y);
+  const needSpeed = Math.sqrt(2 * FRICTION * travel) + extra + err() * 13;
+  const power = clamp((needSpeed - 175) / 465 * 100, 18, 100);
+  S.angle = angle; S.power = power; S.spin = spin; updateUI();
+  S.aiTimer = setTimeout(() => { if (S.phase === 'aim') deliver(1, angle, power, spin); }, 620);
+}
+
+/* ---------- Physics ---------- */
+function stepPhysics(dt) {
+  const sweepingNow = S.sweeping && S.active && S.active.moving;
+  for (const st of S.stones) {
+    const sp = Math.hypot(st.vx, st.vy);
+    if (sp <= 0) { st.moving = false; continue; }
+    st.moving = sp > 3;
+    const isSwept = sweepingNow && st === S.active && brushEffective();
+    const fric = FRICTION * (isSwept ? 0.52 : 1);
+    /* Curl: lateral acceleration grows as the stone slows */
+    const curl = st.spin * 30 * clamp(150 / Math.max(sp, 60), 0.35, 1.6) * (isSwept ? 0.45 : 1);
+    const px = -st.vy / sp, py = st.vx / sp;               // perpendicular
+    st.vx += px * curl * dt; st.vy += py * curl * dt;
+    const nsp = Math.max(0, Math.hypot(st.vx, st.vy) - fric * dt);
+    const s2 = Math.hypot(st.vx, st.vy) || 1;
+    st.vx *= nsp / s2; st.vy *= nsp / s2;
+    st.x += st.vx * dt; st.y += st.vy * dt;
+    st.rot += st.spin * dt * 0.55;
+    if (nsp <= 3) { st.vx = 0; st.vy = 0; st.moving = false; }
+  }
+  /* Stone-stone elastic collisions (equal mass) */
+  for (let i = 0; i < S.stones.length; i++) for (let j = i + 1; j < S.stones.length; j++) {
+    const a = S.stones[i], b = S.stones[j];
+    let dx = b.x - a.x, dy = b.y - a.y;
+    let d = Math.hypot(dx, dy);
+    const min = STONE_R * 2;
+    if (d === 0) { dx = 1; dy = 0; d = 1; }
+    if (d < min) {
+      const nx = dx / d, ny = dy / d, overlap = (min - d) / 2;
+      a.x -= nx * overlap; a.y -= ny * overlap;
+      b.x += nx * overlap; b.y += ny * overlap;
+      const rvn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (rvn < 0) {
+        const rest = 0.93, imp = -(1 + rest) * rvn / 2;
+        a.vx -= imp * nx; a.vy -= imp * ny;
+        b.vx += imp * nx; b.vy += imp * ny;
+        b.spin = a.spin * 0.4;
+        sndHit(Math.abs(rvn));
+        spawnSnow((a.x + b.x) / 2, (a.y + b.y) / 2, Math.min(16, 4 + Math.abs(rvn) / 22));
+      }
+    }
+  }
+  /* Brush trail + snow */
+  if (sweepingNow && brushEffective()) {
+    const st = S.active, sp = Math.hypot(st.vx, st.vy) || 1;
+    const fx = st.x + st.vx / sp * 44, fy = st.y + st.vy / sp * 44;
+    S.brushTrail.push({ x: fx, y: fy, a: Math.atan2(st.vy, st.vx), life: 1 });
+    if (S.brushTrail.length > 260) S.brushTrail.shift();
+    if (Math.random() < 0.6) spawnSnow(fx, fy, 2);
+  }
+  for (const p of S.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt * 1.4; }
+  S.particles = S.particles.filter(p => p.life > 0);
+  for (const t of S.brushTrail) t.life -= dt * 0.055;
+  S.brushTrail = S.brushTrail.filter(t => t.life > 0);
+
+  if (S.phase === 'sliding' && S.stones.every(s => !s.moving)) settleTurn();
+}
+function brushEffective() {
+  if (!S.active) return false;
+  if (S.brush.auto) return true;
+  return Math.hypot(S.brush.x - S.active.x, S.brush.y - S.active.y) < 165;
+}
+function spawnSnow(x, y, n) {
+  for (let i = 0; i < n; i++) S.particles.push({
+    x, y, vx: (Math.random() - 0.5) * 130, vy: (Math.random() - 0.5) * 130,
+    r: 1 + Math.random() * 2.6, life: 0.5 + Math.random() * 0.7 });
+}
+
+/* ---------- Rendering ---------- */
+function X(x) { return OX + x; } function Y(y) { return OY + y; }
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawIce() {
+  /* Surround */
+  const bg = ctx.createLinearGradient(0, 0, 0, 780);
+  bg.addColorStop(0, '#123a5e'); bg.addColorStop(1, '#0a2743');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1240, 780);
+  /* Sheet */
+  const g = ctx.createLinearGradient(0, Y(-SHEET.halfW), 0, Y(SHEET.halfW));
+  g.addColorStop(0, '#e8f4fc'); g.addColorStop(0.28, '#cfe8f7'); g.addColorStop(0.5, '#f2f9fe');
+  g.addColorStop(0.72, '#c9e4f5'); g.addColorStop(1, '#e2f1fa');
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 10;
+  roundRect(X(SHEET.x0), Y(-SHEET.halfW), SHEET.x1 - SHEET.x0, SHEET.halfW * 2, 26);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  roundRect(X(SHEET.x0), Y(-SHEET.halfW), SHEET.x1 - SHEET.x0, SHEET.halfW * 2, 26); ctx.clip();
+  /* Long skate streaks + pebble */
+  ctx.lineCap = 'round';
+  for (const s of streaks) {
+    ctx.strokeStyle = 'rgba(120,175,220,' + s.a + ')'; ctx.lineWidth = 5 + s.a * 40;
+    ctx.beginPath(); ctx.moveTo(X(s.x), Y(s.y)); ctx.lineTo(X(s.x + s.len), Y(s.y + 4)); ctx.stroke();
+  }
+  for (const p of pebbles) {
+    ctx.fillStyle = 'rgba(255,255,255,' + p.a + ')';
+    ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.r, 0, 7); ctx.fill();
+  }
+  /* Centre sheen */
+  const sheen = ctx.createLinearGradient(X(120), 0, X(1120), 0);
+  sheen.addColorStop(0, 'rgba(255,255,255,0)'); sheen.addColorStop(0.5, 'rgba(255,255,255,.20)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen; ctx.fillRect(X(0), Y(-SHEET.halfW), SHEET.x1, SHEET.halfW * 2);
+  /* House rings */
+  const rings = [[HOUSE.r, '#2470c9'], [HOUSE.r * 0.67, '#f7fbff'], [HOUSE.r * 0.34, '#e5383b'], [HOUSE.r * 0.15, '#f7fbff']];
+  for (const [r, c] of rings) {
+    ctx.beginPath(); ctx.arc(X(HOUSE.x), Y(HOUSE.y), r, 0, 7);
+    ctx.fillStyle = c; ctx.fill();
+    ctx.strokeStyle = 'rgba(20,60,100,.35)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(X(HOUSE.x), Y(HOUSE.y), 5, 0, 7); ctx.fillStyle = '#123a5e'; ctx.fill();
+  /* Lines */
+  const line = (x, color, w, dash) => {
+    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(X(x), Y(-SHEET.halfW)); ctx.lineTo(X(x), Y(SHEET.halfW)); ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  ctx.strokeStyle = 'rgba(30,90,150,.55)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(X(0), Y(-SHEET.halfW + 14)); ctx.lineTo(X(SHEET.x1), Y(-SHEET.halfW + 14));
+  ctx.moveTo(X(0), Y(SHEET.halfW - 14)); ctx.lineTo(X(SHEET.x1), Y(SHEET.halfW - 14)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(30,90,150,.4)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(SHEET.x1), Y(0)); ctx.stroke();
+  line(HOG_X, 'rgba(229,56,59,.85)', 7);
+  line(TEE_X, 'rgba(18,58,94,.65)', 3);
+  line(BACK_X, 'rgba(18,58,94,.65)', 3);
+  line(150, 'rgba(18,58,94,.35)', 2, [8, 8]);
+  /* Labels */
+  ctx.fillStyle = 'rgba(18,58,94,.72)'; ctx.font = '800 15px "Segoe UI",sans-serif'; ctx.textAlign = 'center';
+  ctx.save(); ctx.translate(X(HOG_X) - 14, Y(0)); ctx.rotate(-Math.PI / 2); ctx.fillText('HOG LINE', 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(X(BACK_X) + 16, Y(0)); ctx.rotate(-Math.PI / 2); ctx.fillText('BACK LINE', 0, 0); ctx.restore();
+  ctx.fillText('THE HOUSE', X(HOUSE.x), Y(-HOUSE.r - 22));
+  ctx.fillText('FREE GUARD ZONE', X(HOG_X + 8), Y(SHEET.halfW - 30));
+  /* Hack */
+  ctx.fillStyle = '#274b6d';
+  roundRect(X(LAUNCH.x - 34), Y(-30), 16, 24, 5); ctx.fill();
+  roundRect(X(LAUNCH.x - 34), Y(8), 16, 24, 5); ctx.fill();
+  ctx.fillStyle = 'rgba(18,58,94,.72)'; ctx.fillText('HACK', X(LAUNCH.x - 26), Y(-46));
+  /* Brush trail: frosted swept path */
+  for (const t of S.brushTrail) {
+    ctx.save(); ctx.translate(X(t.x), Y(t.y)); ctx.rotate(t.a);
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.34 * t.life) + ')';
+    ctx.beginPath(); ctx.ellipse(0, 0, 30, 15, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,195,235,' + (0.5 * t.life) + ')'; ctx.lineWidth = 2;
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath(); ctx.moveTo(-26, k * 6); ctx.lineTo(26, k * 6 + (k % 2 ? 3 : -3)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+  roundRect(X(SHEET.x0), Y(-SHEET.halfW), SHEET.x1 - SHEET.x0, SHEET.halfW * 2, 26);
+  ctx.strokeStyle = 'rgba(255,255,255,.65)'; ctx.lineWidth = 2.5; ctx.stroke();
+}
+function drawStone(st) {
+  const x = X(st.x), y = Y(st.y), t = TEAMS[st.team];
+  ctx.save();
+  ctx.fillStyle = 'rgba(10,40,70,.32)';
+  ctx.beginPath(); ctx.ellipse(x + 5, y + 8, STONE_R * 1.02, STONE_R * 0.82, 0, 0, 7); ctx.fill();
+  const body = ctx.createRadialGradient(x - 8, y - 10, 4, x, y, STONE_R + 3);
+  body.addColorStop(0, '#f4f7fa'); body.addColorStop(0.55, '#c3cedb'); body.addColorStop(1, '#77879c');
+  ctx.beginPath(); ctx.arc(x, y, STONE_R, 0, 7); ctx.fillStyle = body; ctx.fill();
+  ctx.strokeStyle = 'rgba(40,60,85,.55)'; ctx.lineWidth = 1.6; ctx.stroke();
+  const ring = ctx.createRadialGradient(x - 6, y - 7, 3, x, y, STONE_R * 0.78);
+  ring.addColorStop(0, t.light); ring.addColorStop(0.6, t.color); ring.addColorStop(1, t.dark);
+  ctx.beginPath(); ctx.arc(x, y, STONE_R * 0.76, 0, 7); ctx.fillStyle = ring; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, STONE_R * 0.42, 0, 7);
+  ctx.fillStyle = '#eef4fa'; ctx.fill(); ctx.strokeStyle = 'rgba(40,60,85,.35)'; ctx.stroke();
+  /* Handle */
+  ctx.translate(x, y); ctx.rotate(st.rot);
+  ctx.fillStyle = t.dark; roundRect(-13, -4.5, 26, 9, 4.5); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; roundRect(-13, -4.5, 26, 3.4, 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 4.4, 0, 7); ctx.fillStyle = '#d7e3ef'; ctx.fill();
+  ctx.restore();
+  /* Specular highlight */
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.beginPath(); ctx.ellipse(x - 9, y - 12, 7, 4, -0.6, 0, 7); ctx.fill();
+}
+function drawAim() {
+  if (S.phase !== 'aim') return;
+  const team = currentTeam();
+  /* Preview stone at the hack */
+  drawStone({ team, x: LAUNCH.x, y: LAUNCH.y, rot: S.angle * Math.PI / 180 });
+  /* Predicted trajectory (friction + curl, no collisions) */
+  let x = LAUNCH.x, y = LAUNCH.y;
+  const a = S.angle * Math.PI / 180, speed = 175 + S.power / 100 * 465;
+  let vx = Math.cos(a) * speed, vy = Math.sin(a) * speed;
+  ctx.save();
+  for (let i = 0; i < 260; i++) {
+    const dt = 1 / 30, sp = Math.hypot(vx, vy);
+    if (sp < 6) break;
+    const curl = S.spin * 30 * clamp(150 / Math.max(sp, 60), 0.35, 1.6);
+    vx += -vy / sp * curl * dt; vy += vx / sp * curl * dt;
+    const ns = Math.max(0, Math.hypot(vx, vy) - FRICTION * dt), s2 = Math.hypot(vx, vy) || 1;
+    vx *= ns / s2; vy *= ns / s2; x += vx * dt; y += vy * dt;
+    if (i % 4 === 0) {
+      ctx.fillStyle = 'rgba(255,209,102,' + clamp(0.95 - i / 300, 0.15, 0.95) + ')';
+      ctx.beginPath(); ctx.arc(X(x), Y(y), 4.6 - i / 90, 0, 7); ctx.fill();
+    }
+    if (x > SHEET.x1 || Math.abs(y) > SHEET.halfW) break;
+  }
+  /* Predicted resting ring */
+  ctx.strokeStyle = 'rgba(255,209,102,.95)'; ctx.lineWidth = 3; ctx.setLineDash([7, 6]);
+  ctx.beginPath(); ctx.arc(X(x), Y(y), STONE_R + 5, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+}
+function drawBroom() {
+  if (!S.sweeping || !S.active || S.phase !== 'sliding') return;
+  const st = S.active, sp = Math.hypot(st.vx, st.vy) || 1;
+  const fx = st.x + st.vx / sp * 52, fy = st.y + st.vy / sp * 52;
+  const sway = Math.sin(S.time * 22) * 17;
+  const px = -st.vy / sp, py = st.vx / sp;
+  for (const off of [-1, 1]) {
+    const bx = fx + px * (sway * off + off * 10), by = fy + py * (sway * off + off * 10);
+    ctx.save(); ctx.translate(X(bx), Y(by)); ctx.rotate(Math.atan2(st.vy, st.vx));
+    ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-58, off * 34); ctx.stroke();
+    ctx.fillStyle = off < 0 ? '#e5383b' : '#2470c9';
+    roundRect(-9, -24, 18, 48, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    for (let k = -18; k <= 18; k += 6) ctx.fillRect(6, k, 7, 3);
+    ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(6,24,43,.8)';
+  roundRect(X(fx) - 52, Y(fy) - 66, 104, 26, 13); ctx.fill();
+  ctx.fillStyle = '#ffd166'; ctx.font = '900 15px "Segoe UI",sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('🧹 SWEEP!', X(fx), Y(fy) - 48);
+}
+function render() {
+  ctx.clearRect(0, 0, 1240, 780);
+  drawIce();
+  drawAim();
+  const ordered = S.stones.slice().sort((a, b) => a.y - b.y);
+  for (const st of ordered) drawStone(st);
+  drawBroom();
+  for (const p of S.particles) {
+    ctx.fillStyle = 'rgba(255,255,255,' + clamp(p.life, 0, 1) * 0.9 + ')';
+    ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.r, 0, 7); ctx.fill();
+  }
+  /* Counting stones glow during scoring */
+  if (S.phase === 'scoring' || S.phase === 'matchover') {
+    const res = computeScore(S.stones);
+    if (res.team >= 0) {
+      const sorted = S.stones.filter(s => dist(s, HOUSE) <= HOUSE.r + STONE_R)
+                             .sort((a, b) => dist(a, HOUSE) - dist(b, HOUSE));
+      const rival = sorted.find(s => s.team !== res.team);
+      const limit = rival ? dist(rival, HOUSE) : Infinity;
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4;
+      for (const s of sorted.filter(s => s.team === res.team && dist(s, HOUSE) < limit)) {
+        ctx.beginPath(); ctx.arc(X(s.x), Y(s.y), STONE_R + 8 + Math.sin(S.time * 5) * 2, 0, 7); ctx.stroke();
+      }
+    }
+  }
+}
+
+/* ---------- HUD ---------- */
+function updateUI() {
+  $('endPill').innerHTML = 'END <b>' + Math.min(S.end, S.totalEnds) + ' / ' + S.totalEnds + '</b>';
+  $('hammerPill').innerHTML = 'HAMMER 🔨 <b>' + TEAMS[S.hammer].short + '</b>';
+  $('score0').textContent = S.totals[0];
+  $('score1').textContent = S.totals[1];
+  for (let t = 0; t < 2; t++) {
+    const deliveredTotal = S.throwIndex + (S.phase === 'sliding' ? 1 : 0);
+    const firstTeam = 1 - S.hammer;
+    const deliveredByTeam = t === firstTeam ? Math.ceil(deliveredTotal / 2)
+                                             : Math.floor(deliveredTotal / 2);
+    const remaining = clamp(8 - deliveredByTeam, 0, 8);
+    $('meta' + t).innerHTML =
+      (S.hammer === t ? '<span class="hammer">🔨 Hammer</span> · ' : '') +
+      (S.mode === 'ai' && t === 1 ? 'AI rival' : S.mode === 'ai' ? 'You' : 'Player ' + (t + 1));
+    $('stones' + t).innerHTML = Array.from({ length: 8 }, (_, i) =>
+      '<span class="mini ' + TEAMS[t].cls + (i < remaining ? ' on' : '') + '"></span>').join('');
+    $('teamCard' + t).classList.toggle('active',
+      (S.phase === 'aim' || S.phase === 'sliding') && currentTeam() === t);
+  }
+  /* Score table */
+  let html = '<tr><th style="text-align:left">Team</th>';
+  for (let e = 1; e <= S.totalEnds; e++) html += '<th>' + e + '</th>';
+  html += '<th>Total</th></tr>';
+  for (let t = 0; t < 2; t++) {
+    html += '<tr><td class="teamCell" style="color:' + TEAMS[t].light + '">' + TEAMS[t].short + '</td>';
+    for (let e = 0; e < S.totalEnds; e++)
+      html += '<td>' + (S.scores[e] ? S.scores[e][t] : '·') + '</td>';
+    html += '<td><b>' + S.totals[t] + '</b></td></tr>';
+  }
+  $('scoreTable').innerHTML = html;
+  /* Banner + power */
+  const turnEl = $('bannerTurn'), subEl = $('bannerSub');
+  if (S.phase === 'menu') { turnEl.textContent = 'Welcome to the ice'; subEl.textContent = 'Choose a mode to start the match.'; }
+  else if (S.phase === 'aim') {
+    turnEl.innerHTML = '<span style="color:' + TEAMS[currentTeam()].light + '">' +
+      TEAMS[currentTeam()].name + '</span> to deliver';
+    subEl.textContent = 'Stone ' + (S.throwIndex + 1) + ' of 16 · End ' + S.end +
+      ' · ' + TEAMS[S.hammer].short + ' hold the hammer 🔨';
+  } else if (S.phase === 'sliding') {
+    turnEl.textContent = S.sweeping ? '🧹 Sweeping!' : 'Stone away…';
+    subEl.textContent = 'Hold mouse / SPACE near the stone to sweep it farther.';
+  } else { turnEl.textContent = S.phase === 'matchover' ? '🏆 Match complete' : 'End ' + S.end + ' scored'; subEl.textContent = S.lastEndText; }
+  $('powerBar').style.width = clamp(S.power, 0, 100) + '%';
+  $('powerNum').textContent = Math.round(S.power) + '%';
+  $('spinLbl').textContent = 'Turn: ' + (S.spin < -0.1 ? '◀ curl left' : S.spin > 0.1 ? 'curl right ▶' : 'straight') +
+    '  ·  Angle ' + S.angle.toFixed(1) + '°' +
+    (S.phase === 'sliding' ? '  ·  hold to sweep 🧹' : '  ·  hold mouse / SPACE, release to deliver');
+}
+
+/* ---------- Input ---------- */
+function canvasPos(ev) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (ev.clientX - r.left) * 1240 / r.width - OX,
+           y: (ev.clientY - r.top) * 780 / r.height - OY };
+}
+canvas.addEventListener('pointermove', ev => {
+  const p = canvasPos(ev); S.mouse = { x: p.x, y: p.y, inside: true };
+  S.brush.x = p.x; S.brush.y = p.y; S.brush.auto = false;
+  if (S.phase === 'aim' && isHumanTurn() && !S.charging) {
+    S.angle = clamp(Math.atan2(p.y - LAUNCH.y, Math.max(60, p.x - LAUNCH.x)) * 180 / Math.PI, -11, 11);
+    updateUI();
+  }
+});
+canvas.addEventListener('pointerdown', ev => {
+  const p = canvasPos(ev); S.brush.x = p.x; S.brush.y = p.y; S.brush.auto = false;
+  if (S.phase === 'aim' && isHumanTurn()) { S.charging = true; S.chargeDir = 1; if (S.power > 96) S.power = 30; }
+  else if (S.phase === 'sliding') S.sweeping = true;
+});
+window.addEventListener('pointerup', () => {
+  if (S.charging && S.phase === 'aim' && isHumanTurn()) deliver(currentTeam(), S.angle, S.power, S.spin);
+  S.charging = false; if (!keys[' ']) S.sweeping = false;
+});
+const keys = {};
+window.addEventListener('keydown', ev => {
+  if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(ev.key)) ev.preventDefault();
+  if (ev.repeat) return; keys[ev.key] = true;
+  if (S.phase === 'aim' && isHumanTurn()) {
+    if (ev.key === 'ArrowUp') S.angle = clamp(S.angle - 0.6, -11, 11);
+    if (ev.key === 'ArrowDown') S.angle = clamp(S.angle + 0.6, -11, 11);
+    if (ev.key === 'ArrowLeft') S.spin = clamp(S.spin - 0.5, -1.5, 1.5);
+    if (ev.key === 'ArrowRight') S.spin = clamp(S.spin + 0.5, -1.5, 1.5);
+    if (ev.key === '+' || ev.key === '=') S.power = clamp(S.power + 3, 5, 100);
+    if (ev.key === '-' || ev.key === '_') S.power = clamp(S.power - 3, 5, 100);
+    if (ev.key === 'Enter') deliver(currentTeam(), S.angle, S.power, S.spin);
+    if (ev.key === ' ') { S.charging = true; S.chargeDir = 1; }
+    updateUI();
+  } else if (S.phase === 'sliding' && ev.key === ' ') {
+    S.sweeping = true; S.brush.auto = true;
+  }
+});
+window.addEventListener('keyup', ev => {
+  keys[ev.key] = false;
+  if (ev.key === ' ') {
+    if (S.charging && S.phase === 'aim' && isHumanTurn()) deliver(currentTeam(), S.angle, S.power, S.spin);
+    S.charging = false; S.sweeping = false; S.brush.auto = false;
+  }
+});
+
+/* ---------- Buttons ---------- */
+let menuEnds = 4;
+document.querySelectorAll('.endsBtn').forEach(b => b.addEventListener('click', () => {
+  menuEnds = +b.dataset.ends;
+  document.querySelectorAll('.endsBtn').forEach(x => x.classList.toggle('sel', x === b));
+}));
+$('btnAI').addEventListener('click', () => newMatch('ai', menuEnds));
+$('btn2P').addEventListener('click', () => newMatch('2p', menuEnds));
+$('btnRestart').addEventListener('click', () => {
+  clearTimeout(S.aiTimer); S.phase = 'menu'; S.stones = []; S.active = null;
+  S.scores = []; S.totals = [0, 0]; S.end = 1; S.brushTrail = []; S.frozen = false;
+  $('scoreCard').classList.add('hidden'); $('menu').classList.remove('hidden'); updateUI();
+});
+$('btnSound').addEventListener('click', () => {
+  S.sound = !S.sound;
+  $('btnSound').textContent = S.sound ? '🔊 Sound on' : '🔇 Sound off';
+});
+
+/* ---------- Main loop ---------- */
+let lastT = performance.now();
+function frame(now) {
+  const dt = clamp((now - lastT) / 1000, 0, 0.05); lastT = now; S.time += dt;
+  if (S.charging && S.phase === 'aim') {
+    S.power += S.chargeDir * dt * 62;
+    if (S.power >= 100) { S.power = 100; S.chargeDir = -1; }
+    if (S.power <= 12) { S.power = 12; S.chargeDir = 1; }
+    updateUI();
+  }
+  if (!S.frozen && S.phase === 'sliding') {
+    const steps = 3;
+    for (let i = 0; i < steps; i++) if (S.phase === 'sliding') stepPhysics(dt / steps);
+  } else if (!S.frozen) {
+    for (const p of S.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.4; }
+    S.particles = S.particles.filter(p => p.life > 0);
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Demo scenes (screenshot presets; default load is the real game) ---------- */
+function presetStones(list) {
+  S.stones = list.map(([team, x, y]) => { const s = makeStone(team, x, y); s.rot = seeded(x + y) * 6; return s; });
+}
+function demoBrushTrail(yBase) {
+  S.brushTrail = [];
+  for (let i = 0; i < 90; i++) {
+    const t = i / 90;
+    S.brushTrail.push({ x: 430 + t * 360, y: (yBase || -96) + Math.sin(t * 2.4) * 34 + t * 52,
+                        a: 0.12, life: 0.35 + t * 0.65 });
+  }
+}
+function setupDemo(scene) {
+  S.frozen = true; S.mode = 'ai'; S.totalEnds = 4;
+  S.scores = [[2, 0], [0, 1]]; S.totals = [2, 1]; S.end = 3; S.hammer = 0;
+  $('menu').classList.add('hidden'); $('scoreCard').classList.add('hidden');
+  if (scene === 'title') {
+    S.phase = 'menu'; S.end = 1; S.scores = []; S.totals = [0, 0]; S.hammer = 1;
+    presetStones([[0, 958, -38], [1, 1018, 30], [0, 1046, -64], [1, 918, 74], [0, 842, -96], [1, 866, 108]]);
+    demoBrushTrail(-228); $('menu').classList.remove('hidden');
+  } else if (scene === 'aim') {
+    S.phase = 'aim'; S.throwIndex = 9; S.angle = -2.6; S.power = 54; S.spin = 1;
+    presetStones([[0, 962, -34], [1, 1022, 26], [0, 1050, -70], [1, 924, 82],
+                  [0, 848, -104], [1, 872, 116], [1, 1002, -96], [0, 906, -8]]);
+    demoBrushTrail();
+  } else if (scene === 'house') {
+    S.phase = 'sliding'; S.throwIndex = 11; S.power = 78; S.sweeping = true; S.brush.auto = true;
+    presetStones([[0, 958, -40], [1, 1016, 34], [0, 1048, -66], [1, 920, 78],
+                  [0, 846, -100], [1, 876, 112], [1, 1006, -100], [0, 900, 6], [1, 1082, 58]]);
+    const active = makeStone(0, 806, -44); active.vx = 210; active.vy = 26; active.moving = true; active.spin = 1;
+    S.stones.push(active); S.active = active;
+    S.brushTrail = [];
+    for (let i = 0; i < 110; i++) {
+      const t = i / 110;
+      S.brushTrail.push({ x: 360 + t * 500, y: -118 + Math.sin(t * 2.6) * 30 + t * 76,
+                          a: 0.1, life: 0.3 + t * 0.7 });
+    }
+    spawnSnow(856, -36, 26);
+  } else if (scene === 'score') {
+    S.phase = 'scoring'; S.throwIndex = 16;
+    S.scores = [[2, 0], [0, 1], [2, 0]]; S.totals = [4, 1]; S.hammer = 1;
+    presetStones([[0, 966, -30], [0, 1012, 42], [1, 1046, -78], [1, 922, 88],
+                  [0, 852, -108], [1, 880, 120], [0, 1078, 66], [1, 996, -118]]);
+    demoBrushTrail(-228);
+    S.lastEndText = 'Crimson Comets score 2. Hammer passes to Azure Aces.  Match score: Crimson 4 – 1 Azure.';
+    $('scoreTitle').textContent = 'End 3 complete';
+    $('scoreText').textContent = S.lastEndText;
+    $('btnNext').textContent = 'Next end →';
+    $('scoreCard').classList.remove('hidden');
+  }
+  updateUI();
+}
+
+/* ---------- Self-test (?test=1) ---------- */
+function runTests() {
+  const out = []; let pass = 0, fail = 0;
+  const check = (name, ok) => { out.push((ok ? 'PASS' : 'FAIL') + '  ' + name); ok ? pass++ : fail++; };
+  try {
+    /* Scoring: red closest + second red beats blue best => 2 */
+    const mk = (team, x, y) => makeStone(team, x, y);
+    let r = computeScore([mk(0, HOUSE.x + 10, 0), mk(0, HOUSE.x + 40, 20), mk(1, HOUSE.x + 80, -30)]);
+    check('scoring: closest team scores 2', r.team === 0 && r.points === 2);
+    r = computeScore([mk(0, 400, 0), mk(1, 500, 90)]);
+    check('scoring: blank end when house empty', r.team === -1 && r.points === 0);
+    r = computeScore([mk(1, HOUSE.x - 6, 4), mk(0, HOUSE.x + 30, 0), mk(0, HOUSE.x - 44, -20)]);
+    check('scoring: single point vs two closer rivals', r.team === 1 && r.points === 1);
+
+    /* Collision: head-on stones exchange momentum, target moves off */
+    S.mode = '2p'; S.totalEnds = 4; S.end = 1; S.hammer = 1; S.scores = []; S.totals = [0, 0];
+    S.frozen = false; S.phase = 'sliding'; S.throwIndex = 3; S.brushTrail = [];
+    const target = mk(1, 700, 0); const shooter = mk(0, 640, 0);
+    shooter.vx = 320; shooter.moving = true;
+    S.stones = [target, shooter]; S.active = shooter;
+    for (let i = 0; i < 240 && S.phase === 'sliding'; i++) stepPhysics(1 / 60);
+    check('physics: collision moves target stone', target.x > 712);
+    check('physics: shooter slows after impact', Math.hypot(shooter.vx, shooter.vy) < 320);
+    check('flow: turn settles and advances', S.phase === 'aim' && S.throwIndex === 4);
+
+    /* Curl bends the path sideways */
+    S.phase = 'sliding'; S.throwIndex = 4;
+    const curler = mk(0, LAUNCH.x, 0); curler.vx = 430; curler.spin = 1.2; curler.moving = true;
+    S.stones = [curler]; S.active = curler;
+    for (let i = 0; i < 600 && S.phase === 'sliding'; i++) stepPhysics(1 / 60);
+    check('physics: spin curls stone sideways', curler.y > 18);
+    check('physics: draw-weight stone reaches house area', curler.x > HOG_X);
+
+    /* Full end: simulate all 16 deliveries to scoring */
+    newMatch('2p', 4);
+    let guard = 0;
+    while (S.phase === 'aim' && guard++ < 20) {
+      const team = currentTeam();
+      const ang = (guard % 5 - 2) * 1.1;
+      deliver(team, ang, 66 + (guard % 4) * 5, guard % 2 ? 1 : -1);
+      let steps = 0;
+      while (S.phase === 'sliding' && steps++ < 1800) stepPhysics(1 / 60);
+    }
+    check('flow: full end of 16 stones reaches scoring', S.phase === 'scoring' && S.throwIndex === 16);
+    check('flow: end score recorded', S.scores.length === 1 &&
+      (S.scores[0][0] === 0 || S.scores[0][1] === 0));
+    check('flow: hammer is a valid team after end', S.hammer === 0 || S.hammer === 1);
+    $('scoreCard').classList.add('hidden');
+  } catch (e) {
+    check('no exception (' + e.message + ')', false);
+  }
+  const summary = 'GLACIER CLASH SELF-TEST\n' + out.join('\n') +
+    '\nRESULT: ' + pass + ' passed, ' + fail + ' failed';
+  const el = $('testResults');
+  el.textContent = summary; el.classList.remove('hidden');
+  document.title = 'TEST ' + (fail === 0 ? 'PASS' : 'FAIL') + ' ' + pass + '/' + (pass + fail);
+  window.__curlingTest = { pass, fail, summary };
+  return window.__curlingTest;
+}
+window.__curling = { state: S, computeScore, runTests, newMatch, deliver, stepPhysics };
+
+/* ---------- Boot ---------- */
+const params = new URLSearchParams(location.search);
+updateUI();
+requestAnimationFrame(frame);
+if (params.get('demo')) setupDemo(params.get('scene') || 'title');
+else if (params.get('test')) runTests();
+</script>
+</body>
+</html>
