@@ -1,16 +1,15 @@
 // Glacier Clash — entrypoint for make.fun's "Make the best curling game" bounty.
 //
-// The game itself is the static site under game/ (game/index.html, one
-// self-contained file, no network requests, no build step). This program
-// hands the entry in: it copies game/ and screenshots/ from beside this file
-// into the output directory (/output in the grader, or $MAKEFUN_OUTPUT_DIR
-// locally) and writes dossier.json there with buildDossier from the kit's
-// vendored library, vendor/makefun-game.ts, unchanged.
+// The game is the static site under game/ (game/index.html, one self-contained
+// file, no network requests, no build step). This program hands the entry in:
+// it copies game/ and screenshots/ from beside this file into the output
+// directory (/output in the grader, or $MAKEFUN_OUTPUT_DIR locally) and
+// writes dossier.json there with buildDossier from the kit's vendored
+// library, vendor/makefun-game.ts, unchanged.
 //
 // Run locally (Node 22.18 or later, standard library only):
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-// Play locally by opening game/index.html in a desktop browser, or serve
-// game/ with any static file server.
+// Play locally by opening game/index.html in a desktop browser.
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
